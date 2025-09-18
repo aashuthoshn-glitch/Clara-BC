@@ -1,0 +1,1255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Staff Interface - Sai Vidya Institute</title>
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; color: #333; }
+        .container { max-width: 1400px; margin: 0 auto; padding: 20px; }
+        
+        /* Login Section */
+        .login-section { background: white; border-radius: 20px; padding: 40px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); max-width: 400px; margin: 100px auto; }
+        .login-section h1 { text-align: center; color: #667eea; margin-bottom: 30px; }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; margin-bottom: 5px; color: #4a5568; font-weight: 600; }
+        .form-group input { width: 100%; padding: 12px 16px; border: 2px solid #e2e8f0; border-radius: 8px; font-size: 1rem; outline: none; }
+        .form-group input:focus { border-color: #667eea; }
+        .login-btn { width: 100%; padding: 12px; background: #667eea; color: white; border: none; border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer; }
+        .credentials-list { 
+            background: #f7fafc; 
+            border: 1px solid #e2e8f0; 
+            border-radius: 8px; 
+            padding: 15px; 
+            margin-top: 10px; 
+            text-align: left; 
+            font-size: 0.85rem; 
+        }
+        .credential-item { 
+            padding: 5px 0; 
+            border-bottom: 1px solid #e2e8f0; 
+            color: #4a5568; 
+        }
+        .credential-item:last-child { 
+            border-bottom: none; 
+        }
+        
+        /* Dashboard Section */
+        .dashboard-section { display: none; }
+        .header { background: rgba(255, 255, 255, 0.95); border-radius: 20px; padding: 20px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
+        .staff-info h1 { color: #4a5568; font-size: 24px; margin-bottom: 5px; }
+        .staff-info p { color: #718096; font-size: 16px; }
+        .logout-btn { padding: 8px 16px; background: #f56565; color: white; border: none; border-radius: 8px; cursor: pointer; }
+        
+        /* Call Notification */
+        .call-notification { background: #fed7d7; border: 1px solid #feb2b2; border-radius: 10px; padding: 20px; margin-bottom: 20px; animation: pulse 2s infinite; }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.02); } 100% { transform: scale(1); } }
+        
+        .dashboard-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+        .card { background: rgba(255, 255, 255, 0.95); border-radius: 20px; padding: 25px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1); }
+        .card h2 { color: #667eea; margin-bottom: 20px; font-size: 1.5rem; border-bottom: 2px solid #f0f0f0; padding-bottom: 10px; }
+        
+        .btn { padding: 10px 20px; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; }
+        .btn-success { background: #48bb78; color: white; }
+        .btn-danger { background: #f56565; color: white; }
+        
+                 .hidden { display: none; }
+         
+         /* Enhanced Dashboard Grid */
+         .dashboard-grid {
+             display: grid;
+             grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+             gap: 25px;
+             margin-bottom: 30px;
+         }
+         
+         .card {
+             background: rgba(255, 255, 255, 0.95);
+             border-radius: 20px;
+             padding: 30px;
+             box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+             backdrop-filter: blur(10px);
+             border: 1px solid rgba(255, 255, 255, 0.2);
+             min-height: 300px;
+         }
+         
+         .card-header {
+             display: flex;
+             align-items: center;
+             gap: 12px;
+             margin-bottom: 20px;
+             padding-bottom: 15px;
+             border-bottom: 2px solid #f7fafc;
+         }
+         
+         .card-icon {
+             width: 40px;
+             height: 40px;
+             border-radius: 12px;
+             display: flex;
+             align-items: center;
+             justify-content: center;
+             font-size: 20px;
+             color: white;
+         }
+         
+         .card-title {
+             font-size: 20px;
+             font-weight: 600;
+             color: #2d3748;
+         }
+         
+         /* Video Call Queue */
+         .video-call-queue {
+             min-height: 200px;
+         }
+         
+         .queue-item {
+             background: #f7fafc;
+             border: 1px solid #e2e8f0;
+             border-radius: 12px;
+             padding: 20px;
+             margin-bottom: 15px;
+             transition: all 0.3s ease;
+         }
+         
+         .queue-item:hover {
+             border-color: #667eea;
+             box-shadow: 0 5px 15px rgba(102, 126, 234, 0.1);
+         }
+         
+         .queue-item.ringing {
+             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+             color: white;
+             animation: pulse 1s infinite;
+         }
+         
+         .queue-item-header {
+             display: flex;
+             justify-content: space-between;
+             align-items: center;
+             margin-bottom: 10px;
+         }
+         
+         .client-name {
+             font-weight: 600;
+             font-size: 16px;
+         }
+         
+         .call-time {
+             font-size: 12px;
+             opacity: 0.8;
+         }
+         
+         .call-purpose {
+             margin-bottom: 15px;
+             font-size: 14px;
+         }
+         
+         .queue-actions {
+             display: flex;
+             gap: 10px;
+         }
+         
+         .queue-actions .btn {
+             padding: 8px 16px;
+             font-size: 12px;
+         }
+         
+         .no-calls {
+             text-align: center;
+             color: #a0aec0;
+             font-style: italic;
+             padding: 40px 20px;
+         }
+         
+         /* Active Video Call */
+         .active-video-call {
+             min-height: 300px;
+         }
+         
+         .video-container {
+             background: #000;
+             border-radius: 12px;
+             height: 200px;
+             display: flex;
+             align-items: center;
+             justify-content: center;
+             margin-bottom: 20px;
+             position: relative;
+             overflow: hidden;
+         }
+         
+         .video-placeholder {
+             color: #a0aec0;
+             text-align: center;
+         }
+         
+         .video-placeholder i {
+             font-size: 48px;
+             margin-bottom: 10px;
+             display: block;
+         }
+         
+         .call-info {
+             background: #f7fafc;
+             border-radius: 12px;
+             padding: 15px;
+             margin-bottom: 15px;
+         }
+         
+         .call-info h4 {
+             margin-bottom: 5px;
+             color: #2d3748;
+         }
+         
+         .call-info p {
+             color: #718096;
+             font-size: 14px;
+         }
+         
+         .call-controls {
+             display: flex;
+             gap: 10px;
+             justify-content: center;
+         }
+         
+         .control-btn {
+             width: 50px;
+             height: 50px;
+             border-radius: 50%;
+             border: none;
+             cursor: pointer;
+             display: flex;
+             align-items: center;
+             justify-content: center;
+             font-size: 18px;
+             transition: all 0.3s ease;
+         }
+         
+         .control-btn.mute {
+             background: #edf2f7;
+             color: #4a5568;
+         }
+         
+         .control-btn.mute.active {
+             background: #f56565;
+             color: white;
+         }
+         
+         .control-btn.video {
+             background: #edf2f7;
+             color: #4a5568;
+         }
+         
+         .control-btn.video.active {
+             background: #f56565;
+             color: white;
+         }
+         
+         .control-btn.end-call {
+             background: #f56565;
+             color: white;
+         }
+         
+         .control-btn:hover {
+             transform: scale(1.1);
+         }
+         
+         /* QR Code */
+         .qr-code-section {
+             text-align: center;
+         }
+         
+         .qr-code-container {
+             background: #f7fafc;
+             border-radius: 12px;
+             padding: 30px;
+             margin-bottom: 20px;
+             min-height: 200px;
+             display: flex;
+             align-items: center;
+             justify-content: center;
+         }
+         
+         .qr-code-placeholder {
+             color: #a0aec0;
+         }
+         
+         .qr-code-placeholder i {
+             font-size: 48px;
+             margin-bottom: 15px;
+             display: block;
+         }
+         
+         .qr-code-actions {
+             display: flex;
+             gap: 10px;
+             justify-content: center;
+         }
+         
+         /* Alert Styles */
+         .alert {
+             padding: 12px 16px;
+             border-radius: 8px;
+             margin-bottom: 10px;
+             font-weight: 500;
+         }
+         
+         .alert-success {
+             background: #c6f6d5;
+             color: #22543d;
+             border: 1px solid #9ae6b4;
+         }
+         
+         .alert-error {
+             background: #fed7d7;
+             color: #742a2a;
+             border: 1px solid #feb2b2;
+         }
+         
+         .alert-info {
+             background: #bee3f8;
+             color: #2a4365;
+             border: 1px solid #90cdf4;
+         }
+
+        /* Enhanced Video Call Interface Styles */
+        .video-call-interface {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-family: 'Segoe UI', sans-serif;
+        }
+        
+        .video-call-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 90%;
+            margin-bottom: 20px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .video-call-header h2 {
+            color: #fff;
+            margin-bottom: 0;
+            font-size: 1.8rem;
+            font-weight: 600;
+        }
+        
+        .close-video-call {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            color: #fff;
+            font-size: 1.5rem;
+            cursor: pointer;
+            padding: 12px;
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+        
+        .close-video-call:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: scale(1.1);
+        }
+        
+        .video-container {
+            width: 90%;
+            height: 70%;
+            background: #000;
+            border-radius: 20px;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .video-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            width: 100%;
+            height: 100%;
+            padding: 15px;
+        }
+        
+        .video-item {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            border-radius: 15px;
+            overflow: hidden;
+            background: linear-gradient(45deg, #2c3e50, #34495e);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+        }
+        
+        .video-item:hover {
+            border-color: rgba(255, 255, 255, 0.3);
+            transform: scale(1.02);
+        }
+        
+        .video-item video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 13px;
+        }
+        
+        .video-label {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            background: rgba(0, 0, 0, 0.8);
+            color: #fff;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .call-info {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.8);
+            padding: 15px 25px;
+            border-radius: 15px;
+            z-index: 1;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            text-align: center;
+        }
+        
+        .caller-details h3 {
+            color: #fff;
+            margin-bottom: 5px;
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+        
+        .call-info p {
+            color: #fff;
+            font-size: 1rem;
+            opacity: 0.9;
+        }
+        
+        .video-controls {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 20px;
+            z-index: 1;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.6);
+            border-radius: 25px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .control-btn {
+            background: rgba(255, 255, 255, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #fff;
+            font-size: 1.3rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .control-btn:hover {
+            background: rgba(255, 255, 255, 0.25);
+            transform: scale(1.1);
+        }
+        
+        .control-btn.active {
+            background: #48bb78;
+            border-color: #48bb78;
+        }
+        
+        .control-btn.muted {
+            background: #f56565;
+            border-color: #f56565;
+        }
+        
+        .end-call {
+            background: #f56565;
+            border: 1px solid #f56565;
+            width: 70px;
+            height: 70px;
+            font-size: 1.5rem;
+        }
+        
+        .end-call:hover {
+            background: #e53e3e;
+            border: 1px solid #e53e3e;
+            transform: scale(1.1);
+        }
+        
+        /* Call notification enhancements */
+        .call-notification {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            animation: pulse 2s infinite;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(10px);
+        }
+        
+        .call-notification.regular-call {
+            background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+            border-color: rgba(72, 187, 120, 0.3);
+        }
+        
+        .call-notification.video-call {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-color: rgba(102, 126, 234, 0.3);
+            box-shadow: 0 15px 35px rgba(102, 126, 234, 0.3);
+        }
+        
+        .call-notification.active-video-call {
+            background: linear-gradient(135deg, #ed8936 0%, #dd6b20 100%);
+            border-color: rgba(237, 137, 54, 0.3);
+            animation: none;
+        }
+        
+        .call-notification h3 {
+            color: #fff;
+            margin-bottom: 10px;
+            font-size: 1.3rem;
+        }
+        
+        .call-notification p {
+            color: rgba(255, 255, 255, 0.9);
+            margin-bottom: 15px;
+        }
+        
+        .call-actions {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+        
+        .call-actions .btn {
+            padding: 12px 24px;
+            border-radius: 10px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            border: none;
+            cursor: pointer;
+        }
+        
+        .call-actions .btn-success {
+            background: #48bb78;
+            color: white;
+        }
+        
+        .call-actions .btn-success:hover {
+            background: #38a169;
+            transform: translateY(-2px);
+        }
+        
+        .call-actions .btn-danger {
+            background: #f56565;
+            color: white;
+        }
+        
+        .call-actions .btn-danger:hover {
+            background: #e53e3e;
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Login Section -->
+        <div class="login-section" id="loginSection">
+            <h1>👨‍🏫 Staff Login</h1>
+            <form id="loginForm">
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" required>
+                </div>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" required>
+                </div>
+                <button type="submit" class="login-btn">Login</button>
+            </form>
+            <div style="text-align: center; margin-top: 20px;">
+                <p>Available Staff Credentials:</p>
+                <div class="credentials-list">
+                    <div class="credential-item">
+                        <strong>Prof. Bhavya T N:</strong> bhavyatn@gmail.com / bhavyatn
+                    </div>
+                    <div class="credential-item">
+                        <strong>Prof. Lakshmi Durga N:</strong> lakshmidurgan@gmail.com / lakshmidurgan
+                    </div>
+                    <div class="credential-item">
+                        <strong>Prof. Anitha C S:</strong> anithacs@gmail.com / anithacs
+                    </div>
+                    <div class="credential-item">
+                        <strong>Dr. G Dhivyasri:</strong> gdhivyasri@gmail.com / gdhivyasri
+                    </div>
+                    <div class="credential-item">
+                        <strong>Prof. Nisha S K:</strong> nishask@gmail.com / nishask
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dashboard Section -->
+        <div class="dashboard-section" id="dashboardSection">
+            <div class="header">
+                <div class="staff-info">
+                    <h1 id="staffName">Staff Member</h1>
+                    <p id="staffDepartment">Department</p>
+                </div>
+                <div class="header-actions">
+                    <button class="btn btn-secondary" onclick="testCallRequest()" style="margin-right: 10px;">
+                        <i class="fas fa-phone"></i>
+                        Test Call
+                    </button>
+                    <button class="logout-btn" onclick="logout()">Logout</button>
+                </div>
+            </div>
+
+            <div id="alerts"></div>
+
+            <!-- Call Notification -->
+            <div id="callNotification" class="call-notification hidden">
+                <h3>📞 Incoming Call Request</h3>
+                <p id="callerInfo">Someone wants to speak with you</p>
+                <p id="callPurpose">Purpose: General inquiry</p>
+                <div class="call-actions">
+                    <button class="btn btn-success" onclick="acceptCall()">Accept Call</button>
+                    <button class="btn btn-danger" onclick="rejectCall()">Reject Call</button>
+                </div>
+            </div>
+
+            <!-- Dashboard Grid -->
+            <div class="dashboard-grid">
+                <!-- Video Call Queue -->
+                <div class="card video-call-queue">
+                    <div class="card-header">
+                        <div class="card-icon" style="background: #667eea;">
+                            <i class="fas fa-video"></i>
+                        </div>
+                        <h2 class="card-title">Video Call Queue</h2>
+                    </div>
+                    <div id="videoCallQueue">
+                        <div class="no-calls">
+                            <i class="fas fa-inbox" style="font-size: 48px; color: #cbd5e0; margin-bottom: 15px; display: block;"></i>
+                            <p>No pending video call requests</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Active Video Call -->
+                <div class="card active-video-call">
+                    <div class="card-header">
+                        <div class="card-icon" style="background: #48bb78;">
+                            <i class="fas fa-phone"></i>
+                        </div>
+                        <h2 class="card-title">Active Video Call</h2>
+                    </div>
+                    <div id="activeVideoCall">
+                        <div class="video-container">
+                            <div class="video-placeholder">
+                                <i class="fas fa-video-slash"></i>
+                                <p>No active video calls</p>
+                            </div>
+                        </div>
+                        <div class="call-info hidden" id="callInfo">
+                            <h4 id="callerName">Client Name</h4>
+                            <p id="callPurpose">Call purpose</p>
+                        </div>
+                        <div class="call-controls hidden" id="callControls">
+                            <button class="control-btn mute" id="muteBtn" onclick="toggleMute()">
+                                <i class="fas fa-microphone"></i>
+                            </button>
+                            <button class="control-btn video" id="videoBtn" onclick="toggleVideo()">
+                                <i class="fas fa-video"></i>
+                            </button>
+                            <button class="control-btn end-call" onclick="endCall()">
+                                <i class="fas fa-phone-slash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- QR Code -->
+                <div class="card qr-code-section">
+                    <div class="card-header">
+                        <div class="card-icon" style="background: #ed8936;">
+                            <i class="fas fa-qrcode"></i>
+                        </div>
+                        <h2 class="card-title">QR Code</h2>
+                    </div>
+                    <div class="qr-code-container" id="qrCodeContainer">
+                        <div class="qr-code-placeholder">
+                            <i class="fas fa-qrcode"></i>
+                            <p>No QR code available</p>
+                        </div>
+                    </div>
+                    <div class="qr-code-actions">
+                        <button class="btn btn-primary" onclick="generateQRCode()">
+                            <i class="fas fa-plus"></i>
+                            Generate QR
+                        </button>
+                        <button class="btn btn-secondary" onclick="downloadQRCode()">
+                            <i class="fas fa-download"></i>
+                            Download
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Enhanced Video Call Interface (Hidden by default) -->
+        <div class="video-call-interface" id="videoCallInterface" style="display: none;">
+            <div class="video-call-header">
+                <h2 id="videoCallTitle">📹 Video Call</h2>
+                <button class="close-video-call" onclick="hideVideoCall()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <div class="video-container">
+                <div class="video-grid">
+                    <div class="video-item">
+                        <video id="localVideo" autoplay muted playsinline></video>
+                        <div class="video-label">You</div>
+                    </div>
+                    <div class="video-item">
+                        <video id="remoteVideo" autoplay playsinline></video>
+                        <div class="video-label" id="remoteVideoLabel">Client</div>
+                    </div>
+                </div>
+                
+                <div class="call-info" id="callInfo">
+                    <div class="caller-details">
+                        <h3 id="callerName">Client</h3>
+                        <p id="callPurpose">General inquiry</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="video-controls">
+                <button class="control-btn" id="muteBtn" onclick="toggleMute()">
+                    <i class="fas fa-microphone"></i>
+                </button>
+                <button class="control-btn" id="videoBtn" onclick="toggleVideo()">
+                    <i class="fas fa-video"></i>
+                </button>
+                <button class="control-btn" id="screenShareBtn" onclick="toggleScreenShare()">
+                    <i class="fas fa-desktop"></i>
+                </button>
+                <button class="control-btn end-call" onclick="endCall()">
+                    <i class="fas fa-phone-slash"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script defer>
+                 let socket;
+         let currentStaff = null;
+         let currentCall = null;
+         let currentQRCode = null;
+
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeSocket();
+            setupEventListeners();
+            checkLoginStatus();
+        });
+
+        function initializeSocket() {
+            socket = io();
+            
+            socket.on('connect', () => {
+                console.log('✅ Staff connected to server');
+                showAlert('Connected to server', 'success');
+            });
+
+            // Handle regular call requests (conversation start)
+            socket.on('new-call-request', (data) => {
+                console.log('📞 New call request received:', data);
+                currentCall = data;
+                showIncomingCall(data);
+            });
+
+            // Handle incoming call requests (direct endpoint)
+            socket.on('incoming-call-request', (data) => {
+                console.log('🎥 Incoming call request received:', data);
+                currentCall = data;
+                showVideoCallRequest(data);
+            });
+
+            // Handle video call requests specifically
+            socket.on('video-call-request', (data) => {
+                console.log('🎥 Video call request received:', data);
+                currentCall = data;
+                showVideoCallRequest(data);
+            });
+
+            // Handle video call accepted by staff
+            socket.on('video-call-accepted-staff', (data) => {
+                console.log('✅ Video call accepted:', data);
+                showActiveVideoCall(data);
+                showAlert(`Video call accepted with ${data.clientName}`, 'success');
+            });
+
+            // Handle video call rejected
+            socket.on('video-call-rejected', (data) => {
+                console.log('❌ Video call rejected:', data);
+                showAlert(`Video call rejected: ${data.message}`, 'info');
+            });
+
+            // Handle call started (WebRTC connection)
+            socket.on('call-started', (data) => {
+                console.log('📞 Call started:', data);
+                startVideoCall(data);
+            });
+
+            // Handle pending appointment decision after video call
+            socket.on('pending_appointment_decision', (data) => {
+                console.log('Pending appointment decision:', data);
+                showAlert(`Video call ended. Please decide on appointment for ${data.appointment.clientName}`, 'info');
+                addPendingAppointment(data.appointment);
+            });
+
+            // Handle login success
+            socket.on('staff-login-success', (data) => {
+                console.log('✅ Staff login successful:', data);
+                showAlert(`Welcome back, ${data.staff.name}!`, 'success');
+            });
+
+            // Handle login error
+            socket.on('login-error', (data) => {
+                console.log('❌ Staff login failed:', data);
+                showAlert(`Login failed: ${data.message}`, 'error');
+            });
+
+            // Debug: Log all events
+            socket.onAny((eventName, ...args) => {
+                console.log(`🔍 Socket event: ${eventName}`, args);
+            });
+        }
+
+        function setupEventListeners() {
+            document.getElementById('loginForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                login();
+            });
+
+            document.getElementById('timetableForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                addTimetableEntry();
+            });
+        }
+
+        function checkLoginStatus() {
+            const staffToken = localStorage.getItem('staffToken');
+            if (staffToken) {
+                try {
+                    const payload = JSON.parse(atob(staffToken.split('.')[1]));
+                    currentStaff = {
+                        id: payload.staffId,
+                        name: payload.name,
+                        department: payload.department,
+                        email: payload.email
+                    };
+                    showDashboard();
+                } catch (error) {
+                    localStorage.removeItem('staffToken');
+                }
+            }
+        }
+
+        async function login() {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+
+            try {
+                const response = await fetch('/api/staff/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    localStorage.setItem('staffToken', data.token);
+                    currentStaff = {
+                        id: data.staff._id,
+                        name: data.staff.name,
+                        department: data.staff.department,
+                        email: data.staff.email,
+                        shortName: data.staff.shortName,
+                        subjects: data.staff.subjects
+                    };
+                    showDashboard();
+                    showAlert('Login successful!', 'success');
+                } else {
+                    showAlert(data.message || 'Login failed', 'error');
+                }
+            } catch (error) {
+                showAlert('Login failed. Please try again.', 'error');
+            }
+        }
+
+        function showDashboard() {
+            document.getElementById('loginSection').style.display = 'none';
+            document.getElementById('dashboardSection').style.display = 'block';
+            document.getElementById('staffName').textContent = currentStaff.name;
+            document.getElementById('staffDepartment').textContent = currentStaff.department;
+            
+            // Update page title with staff name
+            document.title = `Staff Dashboard - ${currentStaff.name} - Sai Vidya Institute`;
+            
+            // Show staff subjects if available
+            if (currentStaff.subjects && currentStaff.subjects.length > 0) {
+                const subjectsInfo = document.createElement('div');
+                subjectsInfo.style.cssText = 'background: #ebf8ff; border: 1px solid #bee3f8; border-radius: 8px; padding: 10px; margin: 10px 0; font-size: 0.9rem;';
+                subjectsInfo.innerHTML = `<strong>Subjects:</strong> ${currentStaff.subjects.join(', ')}`;
+                document.getElementById('alerts').appendChild(subjectsInfo);
+            }
+        }
+
+        function showIncomingCall(callData) {
+            document.getElementById('callerInfo').textContent = `📞 Call from: ${callData.clientName || 'Unknown'}`;
+            document.getElementById('callPurpose').textContent = `Purpose: ${callData.purpose || 'General inquiry'}`;
+            document.getElementById('callNotification').classList.remove('hidden');
+            document.getElementById('callNotification').className = 'call-notification regular-call';
+        }
+
+        function showVideoCallRequest(callData) {
+            document.getElementById('callerInfo').textContent = `🎥 Video Call Request from: ${callData.callerName || callData.clientName || 'Unknown'}`;
+            document.getElementById('callPurpose').textContent = `Purpose: ${callData.purpose || 'Video consultation'}`;
+            document.getElementById('callNotification').classList.remove('hidden');
+            document.getElementById('callNotification').className = 'call-notification video-call';
+            
+            // Add ringing animation for video calls
+            document.getElementById('callNotification').style.animation = 'pulse 1s infinite';
+        }
+
+        function showActiveVideoCall(callData) {
+            document.getElementById('callerInfo').textContent = `🎥 Active Video Call with: ${callData.clientName || 'Unknown'}`;
+            document.getElementById('callPurpose').textContent = `Purpose: ${callData.purpose || 'Video consultation'}`;
+            document.getElementById('callNotification').classList.remove('hidden');
+            document.getElementById('callNotification').className = 'call-notification active-video-call';
+            document.getElementById('callNotification').style.animation = 'none';
+        }
+
+        function startVideoCall(callData) {
+            console.log('Starting video call with data:', callData);
+            // Show video call interface
+            document.getElementById('videoCallInterface').style.display = 'flex';
+            document.getElementById('videoCallTitle').textContent = `📹 Video Call with ${callData.clientName || 'Client'}`;
+            document.getElementById('callerName').textContent = callData.clientName || 'Client';
+            document.getElementById('callPurpose').textContent = callData.purpose || 'General inquiry';
+            
+            // Initialize video streams (this would be implemented with WebRTC)
+            initializeVideoStreams();
+        }
+
+        function initializeVideoStreams() {
+            // This function would initialize WebRTC video streams
+            // For now, we'll just show a placeholder
+            console.log('Initializing video streams...');
+            showAlert('Video call interface ready. WebRTC implementation would go here.', 'info');
+        }
+
+        function hideVideoCall() {
+            document.getElementById('videoCallInterface').style.display = 'none';
+        }
+
+        function toggleMute() {
+            const muteBtn = document.getElementById('muteBtn');
+            const isMuted = muteBtn.classList.contains('muted');
+            
+            if (isMuted) {
+                muteBtn.classList.remove('muted');
+                muteBtn.innerHTML = '<i class="fas fa-microphone"></i>';
+            } else {
+                muteBtn.classList.add('muted');
+                muteBtn.innerHTML = '<i class="fas fa-microphone-slash"></i>';
+            }
+        }
+
+        function toggleVideo() {
+            const videoBtn = document.getElementById('videoBtn');
+            const isVideoOff = videoBtn.classList.contains('muted');
+            
+            if (isVideoOff) {
+                videoBtn.classList.remove('muted');
+                videoBtn.innerHTML = '<i class="fas fa-video"></i>';
+            } else {
+                videoBtn.classList.add('muted');
+                videoBtn.innerHTML = '<i class="fas fa-video-slash"></i>';
+            }
+        }
+
+        function toggleScreenShare() {
+            const screenShareBtn = document.getElementById('screenShareBtn');
+            const isSharing = screenShareBtn.classList.contains('active');
+            
+            if (isSharing) {
+                screenShareBtn.classList.remove('active');
+                screenShareBtn.innerHTML = '<i class="fas fa-desktop"></i>';
+            } else {
+                screenShareBtn.classList.add('active');
+                screenShareBtn.innerHTML = '<i class="fas fa-stop"></i>';
+            }
+        }
+
+        function endCall() {
+            if (currentCall) {
+                socket.emit('end-call', {
+                    callId: currentCall.callId || currentCall._id,
+                    staffId: currentStaff.id
+                });
+            }
+            hideVideoCall();
+            document.getElementById('callNotification').classList.add('hidden');
+            currentCall = null;
+            showAlert('Call ended', 'info');
+        }
+
+        function acceptCall() {
+            if (currentCall) {
+                // Check if this is a video call request
+                if (currentCall.requestId) {
+                    // This is a video call request
+                    socket.emit('video-call-response', {
+                        requestId: currentCall.requestId,
+                        staffId: currentStaff.id,
+                        accepted: true
+                    });
+                } else {
+                    // This is a regular call request
+                    socket.emit('call_response', {
+                        callId: currentCall.callId,
+                        staffId: currentStaff.id,
+                        accepted: true
+                    });
+                }
+                document.getElementById('callNotification').classList.add('hidden');
+                currentCall = null;
+            }
+        }
+
+        function rejectCall() {
+            if (currentCall) {
+                // Check if this is a video call request
+                if (currentCall.requestId) {
+                    // This is a video call request
+                    socket.emit('video-call-response', {
+                        requestId: currentCall.requestId,
+                        staffId: currentStaff.id,
+                        accepted: false
+                    });
+                } else {
+                    // This is a regular call request
+                    socket.emit('call_response', {
+                        callId: currentCall.callId,
+                        staffId: currentStaff.id,
+                        accepted: false
+                    });
+                }
+                document.getElementById('callNotification').classList.add('hidden');
+                currentCall = null;
+            }
+        }
+
+        async function addTimetableEntry() {
+            const day = document.getElementById('daySelect').value;
+            const startTime = document.getElementById('startTime').value;
+            const endTime = document.getElementById('endTime').value;
+            const activity = document.getElementById('activity').value;
+
+            try {
+                const response = await fetch(`/api/staff/${currentStaff.id}/timetable`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        day,
+                        timeSlot: { start: startTime, end: endTime },
+                        activity,
+                        subject: activity,
+                        room: 'Office'
+                    })
+                });
+
+                if (response.ok) {
+                    showAlert('Timetable entry added successfully!', 'success');
+                    document.getElementById('timetableForm').reset();
+                } else {
+                    showAlert('Failed to add timetable entry', 'error');
+                }
+            } catch (error) {
+                showAlert('Failed to add timetable entry', 'error');
+            }
+        }
+
+        function addPendingAppointment(appointment) {
+            const container = document.getElementById('pendingAppointments');
+            if (container.querySelector('p')) {
+                container.innerHTML = '';
+            }
+
+            const appointmentElement = document.createElement('div');
+            appointmentElement.className = 'appointment-item';
+            appointmentElement.innerHTML = `
+                <p><strong>Client:</strong> ${appointment.clientName}</p>
+                <p><strong>Purpose:</strong> ${appointment.purpose}</p>
+                <div class="call-actions">
+                    <button class="btn btn-success" onclick="approveAppointment('${appointment._id}')">Allow Meeting</button>
+                    <button class="btn btn-danger" onclick="rejectAppointment('${appointment._id}')">Reject Meeting</button>
+                </div>
+            `;
+            container.appendChild(appointmentElement);
+        }
+
+        function approveAppointment(appointmentId) {
+            socket.emit('appointment_decision', {
+                appointmentId: appointmentId,
+                staffId: currentStaff.id,
+                approved: true
+            });
+        }
+
+        function rejectAppointment(appointmentId) {
+            socket.emit('appointment_decision', {
+                appointmentId: appointmentId,
+                staffId: currentStaff.id,
+                approved: false
+            });
+        }
+
+        function showAlert(message, type) {
+            const alertsContainer = document.getElementById('alerts');
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `alert alert-${type}`;
+            alertDiv.textContent = message;
+            alertsContainer.appendChild(alertDiv);
+            setTimeout(() => alertDiv.remove(), 5000);
+        }
+
+        function logout() {
+            localStorage.removeItem('staffToken');
+            currentStaff = null;
+            document.getElementById('dashboardSection').style.display = 'none';
+            document.getElementById('loginSection').style.display = 'block';
+            document.getElementById('loginForm').reset();
+        }
+
+                 function testCallRequest() {
+             // Test with direct endpoint
+             fetch('/api/staff/call-request', {
+                 method: 'POST',
+                 headers: {
+                     'Content-Type': 'application/json'
+                 },
+                 body: JSON.stringify({
+                     staffId: currentStaff?.id || 'BTN',
+                     clientName: 'Test Client',
+                     purpose: 'Testing call functionality',
+                     clientSocketId: 'test-socket-id'
+                 })
+             })
+             .then(response => response.json())
+             .then(result => {
+                 console.log('✅ Test call request sent:', result);
+                 showAlert(`Test call request sent: ${result.message}`, 'success');
+             })
+             .catch(error => {
+                 console.error('❌ Test call request failed:', error);
+                 showAlert('Test call request failed', 'error');
+             });
+         }
+
+         function generateQRCode() {
+             const qrData = {
+                 staffId: currentStaff?.id || 'BTN',
+                 staffName: currentStaff?.name || 'Staff Member',
+                 department: currentStaff?.department || 'Department',
+                 timestamp: new Date().toISOString(),
+                 type: 'staff-contact',
+                 contactUrl: `${window.location.origin}/staff-contact/${currentStaff?.id || 'BTN'}`
+             };
+
+             const qrString = JSON.stringify(qrData);
+             
+             QRCode.toCanvas(document.getElementById('qrCodeContainer'), qrString, {
+                 width: 200,
+                 margin: 2,
+                 color: {
+                     dark: '#000000',
+                     light: '#FFFFFF'
+                 }
+             }, function (error, canvas) {
+                 if (error) {
+                     showAlert('Failed to generate QR code', 'error');
+                     return;
+                 }
+                 
+                 currentQRCode = canvas;
+                 showAlert('QR code generated successfully!', 'success');
+             });
+         }
+
+         function downloadQRCode() {
+             if (!currentQRCode) {
+                 showAlert('No QR code to download', 'error');
+                 return;
+             }
+
+             const link = document.createElement('a');
+             link.download = `staff-qr-${currentStaff?.id || 'unknown'}.png`;
+             link.href = currentQRCode.toDataURL();
+             link.click();
+             showAlert('QR code downloaded successfully!', 'success');
+         }
+    </script>
+</body>
+</html>
