@@ -1,7 +1,9 @@
 const express = require('express');
 const router = express.Router();
 const Timetable = require('../models/Timetable');
+const StaffTimetable = require('../models/StaffTimetable');
 const TimetableService = require('../services/timetableService');
+const Appointment = require('../models/Appointment');
 const { authenticateToken } = require('../middleware/auth');
 
 const timetableService = new TimetableService();
@@ -233,6 +235,182 @@ router.delete('/delete', authenticateToken, requireStaff, async (req, res) => {
   } catch (error) {
     console.error('Delete timetable error:', error);
     res.status(500).json({ error: 'Failed to delete timetable' });
+  }
+});
+
+/**
+ * @route GET /api/timetable/weekly
+ * @desc Get weekly timetable with filters
+ * @access Private (Staff) / Public (with restrictions)
+ */
+router.get('/weekly', async (req, res) => {
+  try {
+    const { staffId, start, end, day, course, location } = req.query;
+    
+    // Build query
+    const query = { isActive: true };
+    if (staffId) query.teacherId = staffId;
+    
+    // Date range filter
+    if (start && end) {
+      query.lastUpdated = {
+        $gte: new Date(start),
+        $lte: new Date(end)
+      };
+    }
+
+    const timetables = await Timetable.find(query)
+      .populate('teacherId', 'name department email')
+      .sort({ lastUpdated: -1 });
+
+    // Normalize to weekly structure
+    const weeklyStructure = {};
+    const days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+    
+    days.forEach(dayName => {
+      weeklyStructure[dayName] = [];
+    });
+
+    timetables.forEach(timetable => {
+      timetable.schedule.forEach(daySchedule => {
+        const dayName = daySchedule.day.toLowerCase();
+        if (days.includes(dayName)) {
+          daySchedule.timeSlots.forEach(slot => {
+            // Apply filters
+            if (course && !slot.subject.toLowerCase().includes(course.toLowerCase())) return;
+            if (location && !slot.room.toLowerCase().includes(location.toLowerCase())) return;
+            
+            weeklyStructure[dayName].push({
+              ...slot,
+              teacherName: timetable.teacherName,
+              department: timetable.department,
+              teacherId: timetable.teacherId
+            });
+          });
+        }
+      });
+    });
+
+    // Sort slots by time
+    days.forEach(dayName => {
+      weeklyStructure[dayName].sort((a, b) => a.startTime.localeCompare(b.startTime));
+    });
+
+    res.json({
+      success: true,
+      weeklyTimetable: weeklyStructure,
+      filters: { staffId, start, end, day, course, location },
+      totalTimetables: timetables.length
+    });
+  } catch (error) {
+    console.error('Get weekly timetable error:', error);
+    res.status(500).json({ error: 'Failed to fetch weekly timetable' });
+  }
+});
+
+/**
+ * @route GET /api/timetable/availability
+ * @desc Get staff availability for specific date/time
+ * @access Private (Staff) / Public
+ */
+router.get('/availability', async (req, res) => {
+  try {
+    const { staffId, date, durationMinutes = 30 } = req.query;
+    
+    if (!staffId || !date) {
+      return res.status(400).json({ error: 'staffId and date are required' });
+    }
+
+    const targetDate = new Date(date);
+    const dayName = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'][targetDate.getDay()];
+    
+    // Get staff timetable
+    const timetable = await Timetable.findOne({ teacherId: staffId, isActive: true })
+      .populate('teacherId', 'name department email');
+    
+    if (!timetable) {
+      return res.status(404).json({ error: 'No timetable found for this staff member' });
+    }
+
+    // Get existing appointments
+    const startOfDay = new Date(date);
+    startOfDay.setHours(0, 0, 0, 0);
+    const endOfDay = new Date(date);
+    endOfDay.setHours(23, 59, 59, 999);
+
+    const appointments = await Appointment.find({
+      staffId: staffId,
+      appointmentDate: {
+        $gte: startOfDay,
+        $lte: endOfDay
+      },
+      status: { $in: ['Pending', 'Confirmed'] }
+    });
+
+    // Find day schedule
+    const daySchedule = timetable.schedule.find(s => s.day.toLowerCase() === dayName);
+    if (!daySchedule || !daySchedule.timeSlots.length) {
+      return res.json({
+        success: true,
+        staffId,
+        staffName: timetable.teacherName,
+        date,
+        day: dayName,
+        available: false,
+        message: 'No schedule for this day',
+        freeSlots: []
+      });
+    }
+
+    // Calculate free slots
+    const freeSlots = [];
+    const bookedSlots = appointments.map(apt => ({
+      start: apt.appointmentTime.start,
+      end: apt.appointmentTime.end,
+      purpose: apt.purpose
+    }));
+
+    // Check each time slot for availability
+    for (const slot of daySchedule.timeSlots) {
+      if (slot.type === 'office-hours') {
+        const startTime = slot.startTime;
+        const endTime = slot.endTime;
+        
+        // Check if this slot conflicts with appointments
+        const hasConflict = bookedSlots.some(booked => 
+          (startTime < booked.end && endTime > booked.start)
+        );
+        
+        if (!hasConflict) {
+          // Check if slot is long enough
+          const slotDuration = timetableService.timeToMinutes(endTime) - timetableService.timeToMinutes(startTime);
+          if (slotDuration >= parseInt(durationMinutes)) {
+            freeSlots.push({
+              start: startTime,
+              end: endTime,
+              duration: slotDuration,
+              type: 'office-hours',
+              room: slot.room || 'Office'
+            });
+          }
+        }
+      }
+    }
+
+    res.json({
+      success: true,
+      staffId,
+      staffName: timetable.teacherName,
+      date,
+      day: dayName,
+      available: freeSlots.length > 0,
+      freeSlots,
+      bookedSlots,
+      totalSlots: daySchedule.timeSlots.length
+    });
+  } catch (error) {
+    console.error('Get availability error:', error);
+    res.status(500).json({ error: 'Failed to fetch availability' });
   }
 });
 

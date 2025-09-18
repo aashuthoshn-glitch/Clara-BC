@@ -44,6 +44,18 @@ const callSchema = new mongoose.Schema({
   notes: {
     type: String
   },
+  // New field for call updates
+  updates: [{
+    notes: String,
+    disposition: String,
+    followUpRequired: { type: Boolean, default: false },
+    appointmentId: { type: mongoose.Schema.Types.ObjectId, ref: 'Appointment' },
+    updatedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    updatedAt: { type: Date, default: Date.now }
+  }],
+  // Audit fields
+  createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+  updatedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   createdAt: {
     type: Date,
     default: Date.now
@@ -53,6 +65,11 @@ const callSchema = new mongoose.Schema({
     default: Date.now
   }
 });
+
+// Indexes for efficient queries
+callSchema.index({ staffId: 1, status: 1, createdAt: -1 });
+callSchema.index({ clientId: 1, createdAt: -1 });
+callSchema.index({ status: 1, createdAt: -1 });
 
 callSchema.pre('save', function(next) {
   this.updatedAt = Date.now();

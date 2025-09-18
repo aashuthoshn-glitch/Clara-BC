@@ -138,6 +138,144 @@
     const t = a.appointmentTime?.start || a.time || '';
     return dt ? `${dt.toLocaleDateString()} ${t}` : t || '';
   }
+
+  // Enhanced timetable loading
+  async function loadWeeklyTimetable() {
+    try {
+      const response = await fetch('/api/timetable/weekly', {
+        headers: { 'Authorization': `Bearer ${state.token}` }
+      });
+      
+      if (response.ok) {
+        const data = await response.json();
+        displayWeeklyTimetable(data.weeklyTimetable);
+      }
+    } catch (error) {
+      console.error('Error loading weekly timetable:', error);
+    }
+  }
+
+  function displayWeeklyTimetable(weeklyData) {
+    const timetableContainer = document.getElementById('timetable');
+    if (!timetableContainer) return;
+
+    const days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+    let html = '<div class="weekly-grid">';
+    
+    days.forEach(day => {
+      const daySlots = weeklyData[day] || [];
+      html += `
+        <div class="day-column">
+          <h4>${day.charAt(0).toUpperCase() + day.slice(1)}</h4>
+          <div class="day-slots">
+            ${daySlots.map(slot => `
+              <div class="time-slot">
+                <div class="slot-time">${slot.startTime}-${slot.endTime}</div>
+                <div class="slot-subject">${slot.subject}</div>
+                <div class="slot-room">${slot.room}</div>
+              </div>
+            `).join('') || '<div class="no-slots">No classes</div>'}
+          </div>
+        </div>
+      `;
+    });
+    
+    html += '</div>';
+    timetableContainer.innerHTML = html;
+  }
+
+  // Enhanced call log loading
+  async function loadCallHistory() {
+    try {
+      const response = await fetch('/api/calls', {
+        headers: { 'Authorization': `Bearer ${state.token}` }
+      });
+      
+      if (response.ok) {
+        const data = await response.json();
+        displayCallHistory(data.calls);
+      }
+    } catch (error) {
+      console.error('Error loading call history:', error);
+    }
+  }
+
+  function displayCallHistory(calls) {
+    const callLogContainer = document.getElementById('callLog');
+    if (!callLogContainer) return;
+
+    if (!calls || calls.length === 0) {
+      callLogContainer.innerHTML = '<div class="empty-state">No calls yet</div>';
+      return;
+    }
+
+    const html = calls.map(call => `
+      <div class="call-item ${call.status}">
+        <div class="call-meta">
+          <div class="call-client">${call.clientId?.name || 'Unknown'}</div>
+          <div class="call-purpose">${call.purpose}</div>
+          <div class="call-time">${new Date(call.createdAt).toLocaleString()}</div>
+          ${call.updates && call.updates.length > 0 ? 
+            `<div class="call-updates">${call.updates.length} update(s)</div>` : ''
+          }
+        </div>
+        <div class="call-status ${call.status}">${call.status}</div>
+      </div>
+    `).join('');
+
+    callLogContainer.innerHTML = html;
+  }
+
+  // Enhanced appointments loading
+  async function loadAppointments() {
+    try {
+      const response = await fetch('/api/appointments', {
+        headers: { 'Authorization': `Bearer ${state.token}` }
+      });
+      
+      if (response.ok) {
+        const data = await response.json();
+        displayAppointments(data.appointments);
+      }
+    } catch (error) {
+      console.error('Error loading appointments:', error);
+    }
+  }
+
+  function displayAppointments(appointments) {
+    const appointmentsContainer = document.getElementById('appointments');
+    if (!appointmentsContainer) return;
+
+    if (!appointments || appointments.length === 0) {
+      appointmentsContainer.innerHTML = '<div class="empty-state">No appointments</div>';
+      return;
+    }
+
+    const html = appointments.map(appointment => `
+      <div class="appointment-item ${appointment.status}">
+        <div class="appointment-meta">
+          <div class="appointment-client">${appointment.clientName}</div>
+          <div class="appointment-purpose">${appointment.purpose}</div>
+          <div class="appointment-time">${new Date(appointment.appointmentDate).toLocaleDateString()} ${appointment.appointmentTime.start}-${appointment.appointmentTime.end}</div>
+        </div>
+        <div class="appointment-status ${appointment.status}">${appointment.status}</div>
+        <div class="appointment-actions">
+          <button onclick="viewAppointment('${appointment._id}')" class="btn-small">View</button>
+          <button onclick="updateAppointment('${appointment._id}')" class="btn-small">Update</button>
+        </div>
+      </div>
+    `).join('');
+
+    appointmentsContainer.innerHTML = html;
+  }
+
+  // Add to existing loadAllData function
+  function loadAllData() {
+    loadDashboardData();
+    loadCallHistory();
+    loadAppointments();
+    loadWeeklyTimetable(); // Add this line
+  }
 })();
 
 

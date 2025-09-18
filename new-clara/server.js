@@ -39,6 +39,10 @@ const N8nService = require('./services/n8nService');
 // Import Timetable routes
 const timetableRoutes = require('./routes/timetable');
 
+// Import new routes
+const callRoutes = require('./routes/calls');
+const appointmentRoutes = require('./routes/appointments');
+
 // Import staff profiles for demo/staff login support
 const staffProfiles = require('./staff-profiles.js');
 
@@ -1426,6 +1430,12 @@ app.use('/api/n8n', n8nRoutes);
 
 // Timetable routes
 app.use('/api/timetable', timetableRoutes);
+
+// Call management routes
+app.use('/api/calls', callRoutes);
+
+// Appointment management routes
+app.use('/api/appointments', appointmentRoutes);
 
 // Staff login using staff-profiles.js data (for staff interface)
 app.post('/api/staff/login', async (req, res) => {
